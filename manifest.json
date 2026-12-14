@@ -616,7 +616,23 @@
             "accept": { "application/x-pkcs12": [".pfx", ".p12"] }
         }
     ],
-    "launch_handler": { "client_mode": "navigate-existing" },
+    "launch_handler": { "client_mode": "focus-existing" },
+    "share_target": {
+        "action": "/share-target/",
+        "method": "POST",
+        "enctype": "multipart/form-data",
+        "params": {
+            "files": [{ "name": "file", "accept": [".pfx", ".p12", "application/x-pkcs12"] }]
+        }
+    },
+    "shortcuts": [
+        {
+            "name": "Convert PFX to PEM",
+            "short_name": "Convert",
+            "url": "/?utm_source=shortcut#converter",
+            "icons": [{ "src": "/images/android/android-launchericon-96-96.png", "sizes": "96x96", "type": "image/png" }]
+        }
+    ],
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#ffffff",

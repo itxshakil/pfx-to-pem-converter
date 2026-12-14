@@ -67,6 +67,31 @@ if (mobileMenuButton) {
     window.addEventListener('appinstalled', () => { button.hidden = true; });
 })();
 
+// Sends a message to the service worker and resolves with its answer.
+const askWorker = async (message) => {
+    const { active } = await navigator.serviceWorker.ready;
+    const { port1, port2 } = new MessageChannel();
+    return new Promise((resolve) => {
+        port1.onmessage = (event) => resolve(event.data);
+        active.postMessage(message, [port2]);
+    });
+};
+
+// The installed app reuses an open window, which may be showing a guide. Carry an
+// opened file over to the converter.
+if ('launchQueue' in window && !document.getElementById('dropzone')) {
+    window.launchQueue.setConsumer(async ({ files }) => {
+        if (!files || !files.length) return;
+        try {
+            await askWorker({ type: 'keep-file', file: await files[0].getFile() });
+        } catch (error) {
+            console.error('Could not open the launched file:', error);
+        }
+        // Without the file, the converter page asks for it.
+        window.location.assign('/?shared=1');
+    });
+}
+
 // Password visibility toggle
 const togglePassword = document.getElementById('toggle-password');
 if (togglePassword) {
@@ -223,6 +248,20 @@ if (togglePassword) {
                 console.error('Could not open the launched file:', error);
                 showError('That file could not be opened. Choose it here instead.');
             }
+        });
+    }
+
+    // A file shared to the app, or opened from another page, waits in the service worker.
+    if (new URLSearchParams(window.location.search).has('shared') && 'serviceWorker' in navigator) {
+        window.history.replaceState(null, '', window.location.pathname);
+        askWorker({ type: 'take-file' }).then((file) => {
+            if (!file) {
+                showError('The file did not arrive. Share it again or choose it here.');
+                return;
+            }
+            // Some Android apps share a PKCS#12 file under a name with no extension.
+            const unnamed = file.type === 'application/x-pkcs12' && !/\.(pfx|p12)$/i.test(file.name);
+            takeFiles([unnamed ? new File([file], `${file.name}.pfx`, { type: file.type }) : file]);
         });
     }
 

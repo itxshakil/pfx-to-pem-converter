@@ -156,7 +156,7 @@ $guides = [
                 <dl class="specs">
                     <div><dt>Adding a file</dt><dd>Choose it, drop it anywhere on the page, or paste it</dd></div>
                     <div><dt>Offline</dt><dd>Works with no connection after your first visit</dd></div>
-                    <div><dt>Installed app</dt><dd>Open .pfx and .p12 files with it, in Chrome and Edge on desktop</dd></div>
+                    <div><dt>Installed app</dt><dd>Open .pfx and .p12 files with it on desktop, or share them to it on Android</dd></div>
                     <div><dt>Shortcuts</dt><dd><kbd>⌘</kbd> or <kbd>Ctrl</kbd> with <kbd>O</kbd> to choose, <kbd>V</kbd> to paste, then <kbd>Enter</kbd></dd></div>
                     <div><dt>File types</dt><dd>.pfx and .p12 (PKCS#12)</dd></div>
                     <div><dt>Encryption</dt><dd>AES, and legacy RC2 and 3DES</dd></div>

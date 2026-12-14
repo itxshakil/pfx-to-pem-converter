@@ -3,6 +3,12 @@ const DEBUG = false;
 const APP_CACHE = 'v-0.7.0';
 const OFFLINE_URL = '/offline.html';
 const HOME_URL = '/';
+const SHARE_URL = '/share-target/';
+
+// A file on its way to the converter (shared to the app, or opened while another
+// page was showing). Held in memory only, so it is never written to disk, and
+// dropped as soon as the converter takes it.
+let pendingFile = null;
 
 const STATIC_ASSETS = [
     '/manifest.json',
@@ -162,8 +168,37 @@ const handleNavigationRequest = async (request) => {
     }
 };
 
+const receiveShare = async (request) => {
+    try {
+        const file = (await request.formData()).get('file');
+        pendingFile = file instanceof File ? file : null;
+    } catch (error) {
+        logError('Could not read the shared file', error);
+        pendingFile = null;
+    }
+    // With no file, the converter page says so and asks for it.
+    return Response.redirect('/?shared=1', 303);
+};
+
+self.addEventListener('message', event => {
+    const { type, file } = event.data || {};
+    if (type === 'keep-file') {
+        pendingFile = file;
+        event.ports[0].postMessage(true);
+    } else if (type === 'take-file') {
+        event.ports[0].postMessage(pendingFile);
+        pendingFile = null;
+    }
+});
+
 self.addEventListener('fetch', event => {
     const { request } = event;
+
+    // Answered here, so the shared file never leaves the device.
+    if (request.method === 'POST' && new URL(request.url).pathname === SHARE_URL) {
+        event.respondWith(receiveShare(request));
+        return;
+    }
 
     // Only handle same-origin GET requests; let everything else hit the network
     // untouched (POST conversions, cross-origin CDN/analytics, etc.).

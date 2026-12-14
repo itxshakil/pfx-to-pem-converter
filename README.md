@@ -34,7 +34,7 @@ A fast, privacy-first web tool for extracting SSL/TLS certificates from a `.pfx`
 - **One-click ZIP download**: packages the key, certificate and CA chain into a single archive, built in the browser.
 - **Converted in your browser**: the PKCS#12 file is decrypted by [node-forge](https://github.com/digitalbazaar/forge) on your device. Nothing is uploaded unless the browser cannot read a file and you choose the server fallback.
 - **Hardened by default** — per-request Content-Security-Policy with nonces, CSRF protection using timing-safe comparison, and strict file validation.
-- **Installable PWA**: converts with no connection after the first visit, and the installed desktop app (Chrome, Edge) opens `.pfx` / `.p12` files.
+- **Installable PWA**: converts with no connection after the first visit, the installed desktop app (Chrome, Edge) opens `.pfx` / `.p12` files, and on Android you can share them to it.
 - **Power-user touches**: drop or paste a file anywhere on the page, Cmd/Ctrl+O to choose, and save the PEM files straight to a folder.
 - **Built-in SSL guides** — a small library of articles on extracting certificates, certificate chains, SSL vs TLS, renewal, and Apache installation.
 
