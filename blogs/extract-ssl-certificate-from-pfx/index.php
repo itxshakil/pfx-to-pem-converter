@@ -1,6 +1,6 @@
 <?php
 $page = [
-    'title'         => 'How to Extract SSL Certificates from a PFX File: A Complete Step-by-Step Guide',
+    'title'         => 'Extract SSL Certificates from a PFX File with OpenSSL',
     'description'   => 'Learn how to extract SSL certificates from a PFX file using OpenSSL. Step-by-step instructions to convert PFX to PEM securely and correctly.',
     'keywords'      => 'PFX to PEM, extract SSL certificate, PKCS#12 to PEM, OpenSSL PFX, SSL certificate conversion',
     'canonical'     => 'https://pfx-to-pem-converter.shakiltech.com/blogs/extract-ssl-certificate-from-pfx/',
@@ -198,7 +198,7 @@ require $_SERVER['DOCUMENT_ROOT'] . '/partials/header.php';
 
             <div class="surface-card p-6 md:p-8 text-center mt-10" style="background: var(--brand-soft); border-color: transparent;">
                 <h2 class="text-xl font-semibold text-body mb-2">Need a simpler way?</h2>
-                <p class="text-muted mb-5 max-w-lg mx-auto">Skip the command line. Upload your PFX file and convert it to PEM securely in your browser — nothing is stored.</p>
+                <p class="text-muted mb-5 max-w-lg mx-auto">Skip the command line. Choose your PFX file and convert it to PEM in your browser. Nothing is uploaded.</p>
                 <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg btn-gradient font-semibold">
                     <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> Convert in seconds
                 </a>

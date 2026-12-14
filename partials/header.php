@@ -10,8 +10,8 @@
             </a>
 
             <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
-                <a href="/#features" class="nav-link">Features</a>
                 <a href="/#how-it-works" class="nav-link">How it works</a>
+                <a href="/#supported" class="nav-link">Supported</a>
                 <a href="/#faq" class="nav-link">FAQ</a>
             </nav>
 
@@ -20,9 +20,11 @@
                    class="inline-flex items-center gap-2 text-sm font-medium link-muted">
                     <svg class="icon text-base" aria-hidden="true"><use href="#i-github"/></svg> GitHub
                 </a>
-                <a href="/#converter" class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold btn-gradient">
+                <?php if (empty($page['isHome'])): ?>
+                <a href="/#converter" class="inline-flex items-center px-4 py-2 text-sm font-medium btn-gradient">
                     Convert a file
                 </a>
+                <?php endif; ?>
             </div>
 
             <button id="mobile-menu-button" type="button" class="md:hidden focus:outline-hidden text-body"
@@ -34,8 +36,8 @@
         <!-- Mobile Menu -->
         <div id="mobile-menu" class="hidden md:hidden border-t-base bg-surface">
             <nav class="container mx-auto max-w-6xl px-4 py-3 text-sm font-medium flex flex-col">
-                <a href="/#features" class="py-2.5 link-muted">Features</a>
                 <a href="/#how-it-works" class="py-2.5 link-muted">How it works</a>
+                <a href="/#supported" class="py-2.5 link-muted">Supported</a>
                 <a href="/#faq" class="py-2.5 link-muted">FAQ</a>
                 <a href="https://github.com/itxshakil/pfx-to-pem-converter" target="_blank" rel="noopener" class="py-2.5 link-muted">GitHub</a>
                 <a href="/#converter" class="mt-2 inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold btn-gradient">

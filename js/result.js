@@ -131,13 +131,40 @@
         });
     });
 
+    const pemFiles = () => [...document.querySelectorAll('[data-download]')]
+        .map((btn) => ({ name: btn.getAttribute('data-filename'), text: textOf(btn.getAttribute('data-download')) }))
+        .filter((file) => file.text !== '');
+
     const zipBtn = document.getElementById('download-zip');
     if (zipBtn) {
         zipBtn.addEventListener('click', () => {
-            const files = [...document.querySelectorAll('[data-download]')]
-                .map((btn) => ({ name: btn.getAttribute('data-filename'), text: textOf(btn.getAttribute('data-download')) }))
-                .filter((file) => file.text !== '');
+            const files = pemFiles();
             saveBlob(new Blob([makeZip(files)], { type: 'application/zip' }), zipBtn.getAttribute('data-filename'));
+        });
+    }
+
+    // Writes the PEM files into a new subfolder named like the ZIP, so nothing the
+    // chosen folder already holds (another private.pem, say) is overwritten.
+    const folderBtn = document.getElementById('save-folder');
+    if (folderBtn && zipBtn && root.showDirectoryPicker) {
+        folderBtn.hidden = false;
+        folderBtn.addEventListener('click', async () => {
+            const name = zipBtn.getAttribute('data-filename').replace(/\.zip$/, '');
+            try {
+                const parent = await root.showDirectoryPicker({ mode: 'readwrite' });
+                const folder = await parent.getDirectoryHandle(name, { create: true });
+                for (const file of pemFiles()) {
+                    const handle = await folder.getFileHandle(file.name, { create: true });
+                    const writable = await handle.createWritable();
+                    await writable.write(file.text);
+                    await writable.close();
+                }
+                flash(folderBtn, 'Saved to folder');
+            } catch (error) {
+                if (error.name === 'AbortError') return; // the picker was closed
+                console.error('Saving to a folder failed:', error);
+                flash(folderBtn, 'Could not save. Use the .zip');
+            }
         });
     }
 

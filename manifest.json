@@ -1,7 +1,7 @@
 {
     "name": "PFX to PEM Converter",
     "short_name": "PFX2PEM",
-    "description": "Easily convert PFX files to PEM format with privacy protection.",
+    "description": "Convert PFX and P12 files to PEM on your device. Works offline.",
     "icons": [
         {
             "src": "/images/windows11/SmallTile.scale-100.png",
@@ -608,10 +608,18 @@
         }
     ],
     "lang": "en-US",
+    "id": "/index.php?utm_source=homescreen",
     "start_url": "/index.php?utm_source=homescreen",
+    "file_handlers": [
+        {
+            "action": "/",
+            "accept": { "application/x-pkcs12": [".pfx", ".p12"] }
+        }
+    ],
+    "launch_handler": { "client_mode": "navigate-existing" },
     "display": "standalone",
-    "background_color": "#007bff",
-    "theme_color": "#007bff",
+    "background_color": "#ffffff",
+    "theme_color": "#ffffff",
     "categories": [
         "Tools",
         "Developer Tools",

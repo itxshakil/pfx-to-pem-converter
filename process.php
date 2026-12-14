@@ -5,7 +5,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function redirectWithError($error) {
     $_SESSION['error'] = $error;
-    header('Location: index.php');
+    header('Location: /');
     exit;
 }
 
@@ -164,8 +164,8 @@ if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
 $uploadedFile = $_FILES['file'];
 
 $fileType = strtolower(pathinfo($uploadedFile['name'], PATHINFO_EXTENSION));
-if ($fileType !== 'pfx') {
-    redirectWithError('Only .pfx files are allowed.');
+if (!in_array($fileType, ['pfx', 'p12'], true)) {
+    redirectWithError('Choose a .pfx or .p12 file.');
 }
 
 if ($uploadedFile['size'] > MAX_UPLOAD_BYTES) {
@@ -254,9 +254,9 @@ $resultIntro = 'Copy the contents below or download the files. Your file was con
 require $_SERVER['DOCUMENT_ROOT'] . '/partials/result.php';
 ?>
 </main>
-<script src="/js/pfx-convert.js" defer></script>
-<script src="/js/cert-details.js" defer></script>
-<script src="/js/result.js" defer></script>
+<script src="<?= $asset('/js/pfx-convert.js') ?>" defer></script>
+<script src="<?= $asset('/js/cert-details.js') ?>" defer></script>
+<script src="<?= $asset('/js/result.js') ?>" defer></script>
 <?php
 require $_SERVER['DOCUMENT_ROOT'] . '/partials/footer.php';
 

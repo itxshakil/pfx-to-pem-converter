@@ -51,8 +51,8 @@ $blocks = [
             </div>
             <?php if ($block['note']): ?>
             <p class="text-sm text-faint mb-3 flex items-center gap-1.5">
-                <svg class="icon" aria-hidden="true"><use href="#<?= $block['note'][0] ?>"/></svg>
-                <?= $block['note'][1] ?>
+                <svg class="icon shrink-0" aria-hidden="true"><use href="#<?= $block['note'][0] ?>"/></svg>
+                <span><?= $block['note'][1] ?></span>
             </p>
             <?php endif; ?>
             <pre id="<?= $block['id'] ?>" class="pem-block"><?= htmlspecialchars($block['text'], ENT_QUOTES) ?></pre>
@@ -61,10 +61,16 @@ $blocks = [
         <?php endforeach; ?>
 
         <div class="text-center">
+            <div class="flex flex-wrap justify-center gap-3">
             <button type="button" id="download-zip" data-filename="<?= htmlspecialchars($result['zipName'] ?? 'certificates.zip', ENT_QUOTES) ?>"
                     class="inline-flex items-center gap-2 px-6 py-3 rounded-lg btn-gradient font-semibold">
                 <svg class="icon" aria-hidden="true"><use href="#i-file-zipper"/></svg>Download all as .zip
             </button>
+            <button type="button" id="save-folder" hidden
+                    class="inline-flex items-center gap-2 px-6 py-3 rounded-lg btn-secondary font-semibold">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span class="copy-label">Save to folder</span>
+            </button>
+            </div>
             <p class="mt-6">
                 <a href="/" class="inline-flex items-center gap-2 text-brand font-medium">
                     <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Convert another file

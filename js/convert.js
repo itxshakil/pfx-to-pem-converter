@@ -23,9 +23,17 @@
     // Start the download as soon as there is a file, so the click itself feels instant.
     fileInput.addEventListener('change', () => {
         hideError();
-        if (fileInput.files.length) loadForge().catch(() => {});
+        const file = fileInput.files[0];
+        if (!file || !/\.(pfx|p12)$/i.test(file.name)) return;
+        result.hidden = true;
+        loadForge().catch(() => {});
     });
     password.addEventListener('input', () => password.removeAttribute('aria-invalid'));
+
+    // Event names and reason codes only: nothing from the file or password.
+    const track = (event, params) => {
+        if (window.gtag) window.gtag('event', event, params);
+    };
 
     function hideError() {
         errorBox.hidden = true;
@@ -84,7 +92,9 @@
             // The key is on the page now; the password has done its job.
             password.value = '';
             showResult(pem, file.name);
+            track('convert_success', { method: 'browser' });
         } catch (error) {
+            track('convert_error', { reason: error.code || 'unknown' });
             if (error.code === 'password') {
                 showError('That password does not open this file. Check it and try again.', { field: password });
             } else if (error.code === 'no-key') {
@@ -99,5 +109,8 @@
     });
 
     // form.submit() skips the submit event, so this goes straight to process.php.
-    document.getElementById('server-fallback-button').addEventListener('click', () => form.submit());
+    document.getElementById('server-fallback-button').addEventListener('click', () => {
+        track('convert_server_fallback');
+        form.submit();
+    });
 })();

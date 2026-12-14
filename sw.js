@@ -1,8 +1,17 @@
 const DEBUG = false;
 
-const APP_CACHE = 'v-0.6.0';
+const APP_CACHE = 'v-0.7.0';
 const OFFLINE_URL = '/offline.html';
+const HOME_URL = '/';
+
 const STATIC_ASSETS = [
+    '/manifest.json',
+    OFFLINE_URL,
+];
+
+// The converter runs in the browser, so the home page and everything it loads
+// are enough to use it with no connection.
+const APP_ASSETS = [
     '/css/app.css',
     '/css/custom.css',
     '/js/app.js',
@@ -10,13 +19,8 @@ const STATIC_ASSETS = [
     '/js/cert-details.js',
     '/js/result.js',
     '/js/convert.js',
-    '/manifest.json',
-    OFFLINE_URL,
+    '/js/vendor/forge.min.js',
 ];
-
-// Cached the first time the converter asks for them, not on install: forge is
-// 286 KB and most visitors only read the blog.
-const LAZY_ASSETS = ['/js/vendor/forge.min.js'];
 
 const BLOG_CACHE_MAX_AGE = 7 * 24 * 60 * 60; // seconds in 1 week (7 days)
 
@@ -78,10 +82,24 @@ const cacheRequest = async (cacheName, request, maxEntries = 50, maxAge = 60 * 6
     }
 };
 
+// Asset URLs carry a ?v= stamp only the server knows, so read them off the page.
+const cacheConverter = async (cache) => {
+    const page = await fetch(HOME_URL, { cache: 'reload' });
+    if (!page.ok) throw new Error(`Home page returned ${page.status}`);
+
+    const html = await page.clone().text();
+    const assets = [...html.matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+)"/g)].map((match) => match[1]);
+    await cache.addAll([...assets, '/js/vendor/forge.min.js']);
+    await cache.put(HOME_URL, page);
+};
+
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(APP_CACHE)
-            .then(cache => cache.addAll(STATIC_ASSETS))
+            .then(async (cache) => {
+                await cache.addAll(STATIC_ASSETS);
+                await cacheConverter(cache);
+            })
             .then(() => self.skipWaiting())
             .catch(error => {
                 logError('Error during installation', error);
@@ -90,28 +108,18 @@ self.addEventListener('install', event => {
     );
 });
 
-self.addEventListener('activate', async () => {
+self.addEventListener('activate', event => {
     log('Activated');
-    try {
+    event.waitUntil((async () => {
         const keys = await caches.keys();
-        const deleteOldCaches = keys.map((key) => {
-            if (key !== APP_CACHE) {
-                log('Removing Old Cache', key);
-                return caches.delete(key);
-            }
-        });
-        await Promise.all(deleteOldCaches);
-
+        await Promise.all(keys.filter((key) => key !== APP_CACHE).map((key) => caches.delete(key)));
         await self.clients.claim();
-        log('Clients claimed');
-    } catch (error) {
-        logError('Error during activation', error);
-    }
+    })());
 });
 
 const handleAssetRequest = async (request) => {
+    const cache = await caches.open(APP_CACHE);
     try {
-        const cache = await caches.open(APP_CACHE);
         const cachedResponse = await cache.match(request);
         if (cachedResponse) return cachedResponse;
 
@@ -119,12 +127,16 @@ const handleAssetRequest = async (request) => {
         if (response.ok && request.method === 'GET') {
             log('Caching New Resource', request.url);
             const clonedResponse = response.clone();
+            // Drop the copy under the previous ?v= stamp.
+            await cache.delete(request, { ignoreSearch: true });
             await cache.put(request, clonedResponse);
         }
         return response;
     } catch (error) {
         logError('Error handling asset request', error);
-        return fetch(request);
+        // Offline, an asset under another ?v= stamp beats none: the cached page
+        // can be older than the copy a blog visit fetched since.
+        return (await cache.match(request, { ignoreSearch: true })) || Response.error();
     }
 };
 
@@ -132,12 +144,21 @@ const handleAssetRequest = async (request) => {
 // HTML, but fall back to the cached page and finally the offline page when the
 // network is unavailable.
 const handleNavigationRequest = async (request) => {
+    const { pathname } = new URL(request.url);
+    const isHome = pathname === HOME_URL || pathname === '/index.php';
+
     try {
-        return await fetch(request);
+        const response = await fetch(request);
+        // Keep the offline copy current. A page showing a form error is not worth keeping.
+        if (isHome && response.ok && !response.headers.has('X-No-Offline-Copy')) {
+            const cache = await caches.open(APP_CACHE);
+            await cache.put(HOME_URL, response.clone());
+        }
+        return response;
     } catch (error) {
         log('Navigation offline, serving fallback', request.url);
         const cache = await caches.open(APP_CACHE);
-        return (await cache.match(request)) || (await cache.match(OFFLINE_URL));
+        return (await cache.match(isHome ? HOME_URL : request)) || (await cache.match(OFFLINE_URL));
     }
 };
 
@@ -153,7 +174,7 @@ self.addEventListener('fetch', event => {
 
     if (request.mode === 'navigate') {
         event.respondWith(handleNavigationRequest(request));
-    } else if (STATIC_ASSETS.includes(url.pathname) || LAZY_ASSETS.includes(url.pathname)) {
+    } else if (STATIC_ASSETS.includes(url.pathname) || APP_ASSETS.includes(url.pathname)) {
         event.respondWith(handleAssetRequest(request));
     } else if (url.pathname.startsWith('/blogs/')) {
         event.respondWith(cacheRequest(APP_CACHE, request, 50, BLOG_CACHE_MAX_AGE));

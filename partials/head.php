@@ -13,6 +13,7 @@
  *     'image'         => 'https://.../img.png',     // optional (og/twitter image)
  *     'appleTitle'    => '...',                      // optional
  *     'bodyClass'     => '...',                      // optional
+ *     'isHome'        => true,                       // optional, hides the header CTA
  *     'jsonld'        => '{ ... }',                  // optional raw JSON-LD string
  *   ];
  *
@@ -31,7 +32,7 @@ if (!headers_sent()) {
         "script-src 'self' 'nonce-$nonce' https://www.googletagmanager.com https://www.google-analytics.com; " .
         "style-src 'self' 'unsafe-inline'; " .
         "font-src 'self'; " .
-        "img-src 'self' data: https://www.google-analytics.com https://ui-avatars.com; " .
+        "img-src 'self' data: https://www.google-analytics.com; " .
         "connect-src 'self' https://www.google-analytics.com; " .
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     );
@@ -42,13 +43,17 @@ if (!headers_sent()) {
 
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES);
 
+// A changed file gets a new URL, so a cache (the service worker included) cannot
+// pair a new page with old CSS or JS.
+$asset = static fn($path) => $path . '?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . $path);
+
 $pTitle      = $page['title']         ?? 'PFX to PEM Converter';
 $pDesc       = $page['description']   ?? '';
 $pKeywords   = $page['keywords']      ?? '';
 $pCanonical  = $page['canonical']     ?? '';
 $pOgTitle    = $page['ogTitle']       ?? $pTitle;
 $pOgDesc     = $page['ogDescription'] ?? $pDesc;
-$pImage      = $page['image']         ?? 'https://ui-avatars.com/api/?name=PFX+to+PEM&background=1e40af&color=ffffff&size=512';
+$pImage      = $page['image']         ?? 'https://pfx-to-pem-converter.shakiltech.com/images/og.png';
 $pAppleTitle = $page['appleTitle']    ?? 'PFX to PEM Converter';
 $pBodyClass  = $page['bodyClass']     ?? 'scroll-mt-20 scroll-smooth';
 ?>
@@ -59,12 +64,13 @@ $pBodyClass  = $page['bodyClass']     ?? 'scroll-mt-20 scroll-smooth';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $e($pTitle) ?></title>
 
-    <meta name="theme-color" content="#1e40af" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="#1e40af" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="<?= $e($pAppleTitle) ?>" />
     <meta name="msapplication-TitleImage" content="/images/ios/144.png" />
-    <meta name="msapplication-TitleColor" content="#1e40af" />
+    <meta name="msapplication-TitleColor" content="#0071e3" />
     <link rel="shortcut icon" href="/images/favicon.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/images/ios/512.png">
 
@@ -102,8 +108,8 @@ $pBodyClass  = $page['bodyClass']     ?? 'scroll-mt-20 scroll-smooth';
     <?php endif; ?>
 
     <!-- Tailwind CSS -->
-    <link href="/css/app.css" rel="stylesheet">
-    <link href="/css/custom.css" rel="stylesheet">
+    <link href="<?= $asset('/css/app.css') ?>" rel="stylesheet">
+    <link href="<?= $asset('/css/custom.css') ?>" rel="stylesheet">
 
     <link rel="manifest" href="/manifest.json" />
     <!-- Google tag (gtag.js) — library load deferred until idle/interaction so

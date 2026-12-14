@@ -49,6 +49,24 @@ if (mobileMenuButton) {
     });
 }
 
+// Install button, shown only when the browser says the app can be installed.
+(function () {
+    const button = document.getElementById('installButton');
+    if (!button) return;
+
+    let installPrompt = null;
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        button.hidden = false;
+    });
+    button.addEventListener('click', () => {
+        installPrompt.prompt();
+        button.hidden = true; // a prompt can only be used once
+    });
+    window.addEventListener('appinstalled', () => { button.hidden = true; });
+})();
+
 // Password visibility toggle
 const togglePassword = document.getElementById('toggle-password');
 if (togglePassword) {
@@ -104,7 +122,7 @@ if (togglePassword) {
     const renderChip = (file) => {
         chip.innerHTML = '';
         const wrap = document.createElement('div');
-        wrap.className = 'py-2 px-3 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-lg flex items-center justify-between gap-3';
+        wrap.className = 'file-chip';
         const label = document.createElement('span');
         label.className = 'flex items-center min-w-0';
         label.innerHTML = '<svg class="icon mr-2" aria-hidden="true"><use href="#i-file-alt"/></svg>';
@@ -114,7 +132,7 @@ if (togglePassword) {
         label.appendChild(name);
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'shrink-0 text-blue-700 dark:text-blue-300 hover:text-red-600 focus:outline-hidden';
+        remove.className = 'shrink-0 text-faint';
         remove.setAttribute('aria-label', 'Remove selected file');
         remove.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-times"/></svg>';
         remove.addEventListener('click', () => { clearFile(); clearError(); });
@@ -124,8 +142,8 @@ if (togglePassword) {
     };
 
     const validate = (file) => {
-        if (!file.name.toLowerCase().endsWith('.pfx')) {
-            return 'Only .pfx files are allowed.';
+        if (!/\.(pfx|p12)$/i.test(file.name)) {
+            return 'Choose a .pfx or .p12 file.';
         }
         if (file.size > MAX_BYTES) {
             return `That file is ${formatSize(file.size)}. The maximum size is 10MB.`;
@@ -145,55 +163,84 @@ if (togglePassword) {
         renderChip(file);
     };
 
+    const password = document.getElementById('password');
+
     fileInput.addEventListener('change', function () {
         handleFile(this.files[0]);
+        // The password is the only thing left to do.
+        if (this.files.length) password.focus({ preventScroll: true });
     });
+
+    // Dropped and pasted files go through the input, so they submit with the form
+    // and fire the same "change" as a file picked from the dialog.
+    const takeFiles = (files) => {
+        const all = Array.from(files);
+        const file = all.find((f) => /\.(pfx|p12)$/i.test(f.name)) || all[0];
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        document.getElementById('converter').scrollIntoView({ block: 'start' });
+        fileInput.dispatchEvent(new Event('change'));
+    };
+
+    // The whole page accepts a drop: missing the box would otherwise make the
+    // browser open the file and leave the page.
+    const hasFiles = (e) => Boolean(e.dataTransfer) && e.dataTransfer.types.includes('Files');
+    const setDragging = (on) => dropzone.classList.toggle('is-dragover', on);
 
     ['dragenter', 'dragover'].forEach(evt =>
-        dropzone.addEventListener(evt, (e) => {
+        document.addEventListener(evt, (e) => {
+            if (!hasFiles(e)) return;
             e.preventDefault();
-            dropzone.classList.add('is-dragover');
+            setDragging(true);
         })
     );
-    ['dragleave', 'dragend'].forEach(evt =>
-        dropzone.addEventListener(evt, () => dropzone.classList.remove('is-dragover'))
-    );
-    dropzone.addEventListener('drop', (e) => {
+    document.addEventListener('dragleave', (e) => {
+        if (!e.relatedTarget) setDragging(false);
+    });
+    document.addEventListener('dragend', () => setDragging(false));
+    document.addEventListener('drop', (e) => {
+        if (!hasFiles(e)) return;
         e.preventDefault();
-        dropzone.classList.remove('is-dragover');
-        const dropped = e.dataTransfer.files && e.dataTransfer.files[0];
-        if (!dropped) return;
-        // Assign the dropped file to the input so it submits with the form
-        const dt = new DataTransfer();
-        dt.items.add(dropped);
-        fileInput.files = dt.files;
-        handleFile(dropped);
+        setDragging(false);
+        if (e.dataTransfer.files.length) takeFiles(e.dataTransfer.files);
     });
+
+    // Pasting text, such as a password, carries no files and is left alone.
+    document.addEventListener('paste', (e) => {
+        if (!e.clipboardData || !e.clipboardData.files.length) return;
+        e.preventDefault();
+        takeFiles(e.clipboardData.files);
+    });
+
+    // A .pfx or .p12 opened with the installed app arrives here.
+    if ('launchQueue' in window) {
+        window.launchQueue.setConsumer(async ({ files }) => {
+            if (!files || !files.length) return;
+            try {
+                takeFiles([await files[0].getFile()]);
+            } catch (error) {
+                console.error('Could not open the launched file:', error);
+                showError('That file could not be opened. Choose it here instead.');
+            }
+        });
+    }
+
+    // Cmd/Ctrl+O opens the file chooser.
+    document.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() !== 'o' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        fileInput.click();
+    });
+
+    const capsHint = document.getElementById('caps-hint');
+    ['keydown', 'keyup'].forEach(evt =>
+        password.addEventListener(evt, (e) => {
+            if (e.getModifierState) capsHint.hidden = !e.getModifierState('CapsLock');
+        })
+    );
+    password.addEventListener('blur', () => { capsHint.hidden = true; });
 })();
-
-// FAQ accordion with ARIA state
-document.querySelectorAll('.faq-toggle').forEach((toggle, i) => {
-    const content = toggle.nextElementSibling;
-    const panelId = `faq-panel-${i}`;
-    content.id = panelId;
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-controls', panelId);
-
-    toggle.addEventListener('click', function () {
-        const icon = this.querySelector('svg, i');
-        const isOpen = !!content.style.maxHeight;
-
-        if (isOpen) {
-            content.style.maxHeight = null;
-            icon.classList.remove('rotate-180');
-            this.setAttribute('aria-expanded', 'false');
-        } else {
-            content.style.maxHeight = content.scrollHeight + 'px';
-            icon.classList.add('rotate-180');
-            this.setAttribute('aria-expanded', 'true');
-        }
-    });
-});
 
 // Service Worker Registration
 window.addEventListener('load', () => {
