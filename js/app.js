@@ -80,8 +80,12 @@ const askWorker = async (message) => {
 // The installed app reuses an open window, which may be showing a guide. Carry an
 // opened file over to the converter.
 if ('launchQueue' in window && !document.getElementById('dropzone')) {
-    window.launchQueue.setConsumer(async ({ files }) => {
-        if (!files || !files.length) return;
+    window.launchQueue.setConsumer(async ({ files, targetURL }) => {
+        if (!files || !files.length) {
+            // The app shortcut: the reused window is only focused, so go there.
+            if (targetURL && new URL(targetURL).hash === '#converter') window.location.assign(targetURL);
+            return;
+        }
         try {
             await askWorker({ type: 'keep-file', file: await files[0].getFile() });
         } catch (error) {
@@ -240,8 +244,14 @@ if (togglePassword) {
 
     // A .pfx or .p12 opened with the installed app arrives here.
     if ('launchQueue' in window) {
-        window.launchQueue.setConsumer(async ({ files }) => {
-            if (!files || !files.length) return;
+        window.launchQueue.setConsumer(async ({ files, targetURL }) => {
+            if (!files || !files.length) {
+                if (targetURL && new URL(targetURL).hash === '#converter') {
+                    document.getElementById('converter').scrollIntoView({ block: 'start' });
+                    fileInput.focus({ preventScroll: true });
+                }
+                return;
+            }
             try {
                 takeFiles([await files[0].getFile()]);
             } catch (error) {
